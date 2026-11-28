@@ -7,12 +7,12 @@
  *}
 {fbvFormArea id="scheduledPublishArea" title="plugins.generic.scheduledPublish.form.title" class="border"}
 	{if $scheduledPublishRunnerWarning}
-		<p class="scheduledPublishWarning" style="color:#d00000;font-weight:bold;">{translate key="plugins.generic.scheduledPublish.form.runnerWarning"}</p>
+		<div class="pkp_notification scheduledPublishWarning"><div class="notifyWarning">{translate key="plugins.generic.scheduledPublish.form.runnerWarning"}</div></div>
 	{/if}
 	{if $scheduledPublishState == 'expired'}
-		<p class="scheduledPublishWarning" style="color:#d00000;font-weight:bold;">{translate key="plugins.generic.scheduledPublish.form.expired" at=$scheduledPublishAtFormatted|escape}</p>
+		<div class="pkp_notification scheduledPublishWarning"><div class="notifyWarning">{translate key="plugins.generic.scheduledPublish.form.expired" at=$scheduledPublishAtFormatted|escape}</div></div>
 	{elseif $scheduledPublishState == 'processing'}
-		<p>{translate key="plugins.generic.scheduledPublish.form.processing" at=$scheduledPublishAtFormatted|escape}</p>
+		<div class="pkp_notification scheduledPublishWarning"><div class="notifyInformation">{translate key="plugins.generic.scheduledPublish.form.processing" at=$scheduledPublishAtFormatted|escape}</div></div>
 	{elseif $scheduledPublishState == 'scheduled'}
 		<p><strong>{translate key="plugins.generic.scheduledPublish.form.scheduledFor" at=$scheduledPublishAtFormatted|escape by=$scheduledPublishByName|escape}</strong></p>
 	{/if}
@@ -21,20 +21,26 @@
 		<div class="scheduledPublishInputs" style="display:flex;flex-wrap:wrap;gap:1em;align-items:flex-end;">
 			<div>
 				<label for="scheduledPublishDate" class="label">{translate key="plugins.generic.scheduledPublish.form.date"}</label><br/>
-				<input type="date" name="scheduledPublishDate" id="scheduledPublishDate" value="{$scheduledPublishDate|escape}" autocomplete="off" />
+				<input type="date" name="scheduledPublishDate" id="scheduledPublishDate" value="{$scheduledPublishDate|escape}" autocomplete="off"{if $scheduledPublishState == 'processing'} readonly="readonly"{/if} />
 			</div>
 			<div>
 				<label for="scheduledPublishTime" class="label">{translate key="plugins.generic.scheduledPublish.form.time"}</label><br/>
-				<input type="time" name="scheduledPublishTime" id="scheduledPublishTime" value="{$scheduledPublishTime|escape}" autocomplete="off" />
+				<input type="time" name="scheduledPublishTime" id="scheduledPublishTime" value="{$scheduledPublishTime|escape}" autocomplete="off"{if $scheduledPublishState == 'processing'} readonly="readonly"{/if} />
 			</div>
 		</div>
+		{if $scheduledPublishState == 'processing'}
+			<p class="description">{translate key="plugins.generic.scheduledPublish.form.locked"}</p>
+		{/if}
 		<p class="description">{translate key="plugins.generic.scheduledPublish.form.description" timezone=$scheduledPublishTimeZone|escape}</p>
+		{if $scheduledPublishTimeZoneUnset}
+			<p class="description">{translate key="plugins.generic.scheduledPublish.form.timeZoneUnset" timezone=$scheduledPublishTimeZone|escape}</p>
+		{/if}
 		<p class="description">{translate key="plugins.generic.scheduledPublish.form.emptyToCancel"}</p>
 		<p class="description">{translate key="plugins.generic.scheduledPublish.form.delayNote" hours=$scheduledPublishToleranceHours|escape}</p>
 	{/fbvFormSection}
 
 	{if $scheduledPublishFutureArticles > 0}
-		<p class="description">{translate key="plugins.generic.scheduledPublish.form.futureArticles" count=$scheduledPublishFutureArticles|escape}</p>
+		<p class="description">{translate key="plugins.generic.scheduledPublish.form.futureArticles" total=$scheduledPublishFutureArticles|escape}</p>
 	{/if}
 	{if $scheduledPublishCurrentIssue}
 		<p class="description">{translate key="plugins.generic.scheduledPublish.form.currentIssue" issue=$scheduledPublishCurrentIssue|escape}</p>

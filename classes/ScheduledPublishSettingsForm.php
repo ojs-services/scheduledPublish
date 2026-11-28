@@ -65,6 +65,7 @@ class ScheduledPublishSettingsForm extends Form
             'toleranceMax' => ScheduledPublishPlugin::TOLERANCE_MAX,
             'scheduledPublishTimeZone' => $this->plugin->getTimeZoneLabel(),
             'scheduledPublishRunnerWarning' => $this->plugin->isTaskRunnerStale(),
+            'scheduledPublishTimeZoneUnset' => !$this->plugin->isTimeZoneConfigured(),
         ]);
         return parent::fetch($request, $template, $display);
     }

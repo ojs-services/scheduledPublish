@@ -10,8 +10,9 @@
  * and the issue DOI, issue flags, delayed open access, the IssueGridHandler::publishIssue hook,
  * current issue, DOI update, the scheduled articles, and the reader notification under OJS's
  * own rule (queued jobs). Differences: the publication date is the scheduled time, not the
- * moment the task ran; the request carries the issue's journal; the notification's sender is
- * the user who scheduled the issue; the scheduling data is removed before the notification.
+ * moment the task ran; the request carries the issue's journal and, for the event log, the
+ * user who scheduled the issue, who is also the notification's sender; the scheduling data is
+ * removed before the notification.
  */
 
 namespace APP\plugins\generic\scheduledPublish\classes;
@@ -29,6 +30,7 @@ use Exception;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use PKP\core\Core;
+use PKP\core\Registry;
 use PKP\db\DAORegistry;
 use PKP\facades\Locale;
 use PKP\mail\Mailer;
@@ -75,6 +77,15 @@ class ScheduledPublishIssuePublisher
             throw new Exception('Journal of issue ' . $issueId . ' not found.');
         }
         $contextId = (int) $journal->getId();
+
+        // The task runs in a visitor's request (or on the command line). The event log of
+        // each published article names the request's user; make that the user who
+        // scheduled the issue, as on a manual publish by that editor, and restore after.
+        $actor = $scheduledBy ? Repo::user()->get($scheduledBy, true) : null;
+        $previousUser = Registry::get('user', true, null);
+        if ($actor) {
+            Registry::set('user', $actor);
+        }
 
         $saved = ScheduledPublishContext::enter($journal);
         $this->plugin->setPublishing(true);
@@ -129,8 +140,8 @@ class ScheduledPublishIssuePublisher
             // 8. The schedule is done.
             $this->schedule->clear($issue);
             $this->logLine(sprintf(
-                'Issue %d published (scheduled %s, run %s); articles published: %d, waiting for their own date: %d; %s.',
-                $issue->getId(), $scheduledAt, Core::getCurrentDate(), $articles['published'], $articles['waiting'], $articles['timing']
+                'Issue %d published (scheduled %s by user %s, run %s); articles published: %d, waiting for their own date: %d; %s.',
+                $issue->getId(), $scheduledAt, $scheduledBy ? (string) $scheduledBy : '-', Core::getCurrentDate(), $articles['published'], $articles['waiting'], $articles['timing']
             ), ScheduledTaskHelper::SCHEDULED_TASK_MESSAGE_TYPE_NOTICE);
 
             // 9. Reader notification under OJS's own rule (decision 4): the dialog's default
@@ -157,6 +168,13 @@ class ScheduledPublishIssuePublisher
             }
             $this->plugin->setPublishing(false);
             ScheduledPublishContext::leave($saved);
+            if ($actor) {
+                if ($previousUser !== null) {
+                    Registry::set('user', $previousUser);
+                } else {
+                    Registry::delete('user');
+                }
+            }
         }
     }
 

@@ -9,9 +9,13 @@
 <version>
 	<application>scheduledPublish</application>
 	<type>plugins.generic</type>
-	<release>2.0.0.1</release>
-	<date>2026-11-08</date>
+	<release>2.0.0.2</release>
+	<date>2026-11-28</date>
 	<lazy-load>1</lazy-load>
 	<sitewide>1</sitewide>
 	<class>ScheduledPublishPlugin</class>
+	<compatibility application="ojs2">
+		<version>3.4.0.x</version>
+		<version>3.5.0.x</version>
+	</compatibility>
 </version>

@@ -31,6 +31,10 @@ Sayının yayın tarihi, görevin çalıştığı an değil, **planlanan an** ol
 - **İptal:** sayı formunda tarihi boşaltıp kaydedin. Sayıyı elle yayınlamak da planı iptal eder.
 - **Tek yayın:** sayı üzerindeki kilit, çakışan iki koşunun sayıyı iki kez yayınlamasını engeller. Yarıda kalan koşu 30 dakika sonra yeniden denenir.
 - **Çalıştırıcı denetimi:** eklentinin görevleri bir saattir çalışmamışsa (OJS 3.4'te: ya da acron eklentisi kapalıysa) sayı formu ve ayar sayfası uyarır. Kurulumdan hemen sonra, ilk koşuya kadar uyarı görünebilir.
+- **Sayı yayınlanırken** (birkaç saniye, listede *Yayınlanıyor…*) planı kilitlidir: sayı formu kaydedilebilir, ama tarih ve saat değiştirilemez.
+- **Saat dilimi ve cron:** `config.inc.php` içinde `time_zone` yoksa sayı formu ve ayar sayfası bunu söyler. OJS o zaman PHP'nin varsayılanını kullanır; bu, web sunucusuyla komut satırı arasında farklı olabilir. Görevleri `scheduler.php` ya da bir cron çalıştırıyorsa `time_zone` ayarlayın.
+- **Olay günlüğü:** planlı sayıyla yayınlanan makaleler, o editör elle yayınlamış gibi, sayıyı planlayan kullanıcı adına günlüğe yazılır. Kendi tarihinde makale göreviyle yayınlanan makale, görev çalıştırıcısını tetikleyen isteğin kullanıcısı adına yazılır (komut satırında kullanıcı yok); görev günlüğü makaleyi adıyla yazar.
+- **Arayüz dili:** eklenti İngilizce, Türkçe ve İspanyolca ile gelir. Başka bir arayüz dilinde ve bir çevirinin eksik bıraktığı metinlerde eklentinin metinleri ham anahtar yerine İngilizce görünür; OJS'in kendi metinleri etkilenmez.
 
 ## Gereksinimler
 
@@ -44,13 +48,19 @@ Site yöneticisi olarak girin, *Web Sitesi → Eklentiler → Yeni eklenti yükl
 
 **Eklentiyi kapatmadan ya da kaldırmadan önce,** ileri tarihle *Planlandı* durumunda kalan makaleleri ve planı olan sayıları gözden geçirin: eklenti yokken OJS ikisini de yayınlamaz (böyle bir görevi yoktur). Elle yayınlayın ya da tarihleri geçene kadar eklentiyi açık bırakın. Plan, eklenti kapalıyken korunur; eklenti yeniden açılınca tolerans penceresi içindeyse çalışır.
 
+**Yanlış paket.** Bu OJS 3.4–3.5 paketi bir OJS 3.3 sitesine, ya da OJS 3.3 paketi bir OJS 3.4 ya da 3.5 sitesine yüklenirse eklenti listesinde *Scheduled Publish: wrong package* satırı görünür; bu satır etkinleştirilemez ve başka bir şey yapmaz. OJS 3.3'te ayrıca eklentinin sürüm kaydını onarır (OJS 3.3 daha büyük sürüm numarasını *Yükselt* ile kabul eder, sonra doğru paketi "sürüm düşürme" diye geri çevirirdi). Satırı silin, sonra doğru paketi *Yeni eklenti yükle* ile yükleyin. acron görev çalıştırıcısı eski görevleri hâlâ listeliyorsa acron eklentisinin *Reload Scheduled Tasks* bağlantısını kullanın.
+
+## Eklentiyi kaldırma
+
+Eklentiyi silmek dosyalarını ve sürüm kaydını kaldırır. Geride, zararsız olarak şunlar kalır: `plugin_settings` içindeki site ayarları (`toleranceHours`, `lastRunAt`, `cronTabFlushedFor`), planlı ya da süresi geçmiş sayıların `issue_settings` içindeki planlama alanları (`scheduledPublish` ile başlayan adlar) ve iki görevin `scheduled_tasks` içindeki koşu kayıtları. Elle silinebilirler.
+
 ## Kim planlar
 
 Planlama sayı formunun parçasıdır; OJS'in kendi yetkisi geçerlidir: sayıyı düzenleyip yayınlayabilen dergi yöneticileri ve site yöneticileri.
 
 ## Günlük
 
-Her koşu OJS'in görev günlüğüne yazar (`files_dir/scheduledTaskLogs/ScheduledPublish*.log`): yayınlanan sayı, planlanan ve gerçekleşen an, kaç makalenin yayınlandığı ya da beklettiği, kaç kullanıcıya bildirim kuyruğa yazıldığı ve başarısız adımlar.
+Her koşu OJS'in görev günlüğüne yazar (`files_dir/scheduledTaskLogs/ScheduledPublish*.log`): yayınlanan sayı, planlanan ve gerçekleşen an ile planlayan kullanıcı, kaç makalenin yayınlandığı ya da beklettiği, kaç kullanıcıya bildirim kuyruğa yazıldığı ve başarısız adımlar.
 
 ## Lisans
 

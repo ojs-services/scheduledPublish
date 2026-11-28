@@ -43,11 +43,12 @@ use PKP\plugins\Hook;
 use PKP\plugins\interfaces\HasTaskScheduler;
 use PKP\plugins\PluginRegistry;
 use PKP\scheduledTask\PKPScheduler;
+use PKP\security\Validation;
 
 class ScheduledPublishPlugin extends GenericPlugin implements HasTaskScheduler
 {
     /** Must match version.xml; used to refresh the 3.4 task runner's cached task list once per version. */
-    public const VERSION = '2.0.0.1';
+    public const VERSION = '2.0.0.2';
 
     /** Tolerance window: hours after the scheduled time within which a late run still publishes. */
     public const TOLERANCE_DEFAULT = 24;
@@ -70,6 +71,12 @@ class ScheduledPublishPlugin extends GenericPlugin implements HasTaskScheduler
     /** The task runner is considered stalled when no task ran for this long. */
     public const RUNNER_STALE_SECONDS = 3600;
 
+    /** This product's locale keys start with this. */
+    public const LOCALE_PREFIX = 'plugins.generic.scheduledPublish.';
+
+    /** The English fallback hook is added once per request. */
+    private static bool $englishFallbackRegistered = false;
+
     private ?ScheduledPublishSchedule $schedule = null;
 
     /**
@@ -81,6 +88,8 @@ class ScheduledPublishPlugin extends GenericPlugin implements HasTaskScheduler
             return false;
         }
         self::$instance = $this;
+        // Before any "enabled" check: the plugin list shows the name even when off.
+        $this->registerEnglishFallback();
         $this->addLocaleData();
 
         if (self::$hooksRegistered) {
@@ -185,8 +194,17 @@ class ScheduledPublishPlugin extends GenericPlugin implements HasTaskScheduler
     public function manage($args, $request)
     {
         if ($request->getUserVar('verb') === 'settings') {
+            // The plugin grid's policy already requires a site administrator for a
+            // site-wide plugin; the handler checks again, and a save must be a POST
+            // with a valid CSRF token before the form is even read.
+            if (!$request->getUser() || !Validation::isSiteAdmin()) {
+                return new JSONMessage(false);
+            }
             $form = new ScheduledPublishSettingsForm($this);
             if ($request->getUserVar('save')) {
+                if (!$request->isPost() || !$request->checkCSRF()) {
+                    return new JSONMessage(false);
+                }
                 $form->readInputData();
                 if ($form->validate()) {
                     $form->execute();
@@ -283,6 +301,46 @@ class ScheduledPublishPlugin extends GenericPlugin implements HasTaskScheduler
     public function getTimeZoneLabel(): string
     {
         return date_default_timezone_get();
+    }
+
+    /**
+     * Whether config.inc.php names a time zone. Without it OJS falls back to PHP's, which
+     * differs between the web server and the command line on many servers.
+     */
+    public function isTimeZoneConfigured(): bool
+    {
+        return (bool) Config::getVar('general', 'time_zone');
+    }
+
+    /**
+     * English fallback for this product's own texts: OJS 3.4 and 3.5 show ##key## for a key
+     * the interface language lacks. The hook fires only for missing keys; only keys with this
+     * product's prefix are answered, from the product's English file, so OJS's own texts and
+     * other plugins are never touched. Locale::registerLoader() is not used (broken in the
+     * core: every page would fail).
+     */
+    private function registerEnglishFallback(): void
+    {
+        if (self::$englishFallbackRegistered) {
+            return;
+        }
+        self::$englishFallbackRegistered = true;
+        Hook::add('Locale::translate', function (string $hookName, array $args): bool {
+            $value = & $args[0];
+            $key = (string) $args[1];
+            $locale = (string) $args[4];
+            if ($locale === 'en' || strpos($key, self::LOCALE_PREFIX) !== 0) {
+                return Hook::CONTINUE;
+            }
+            $english = $args[3] === null
+                ? Locale::get($key, (array) $args[2], 'en')
+                : Locale::choice($key, (int) $args[3], (array) $args[2], 'en');
+            if (strpos($english, '##') === 0) {
+                return Hook::CONTINUE; // not in English either
+            }
+            $value = $english;
+            return Hook::ABORT;
+        });
     }
 
     /**
@@ -457,6 +515,7 @@ class ScheduledPublishPlugin extends GenericPlugin implements HasTaskScheduler
             'scheduledPublishCurrentIssue' => $currentIssueLabel,
             'scheduledPublishIcn' => $this->getIcnStatus((int) $context->getId()),
             'scheduledPublishRunnerWarning' => $this->isTaskRunnerStale(),
+            'scheduledPublishTimeZoneUnset' => !$this->isTimeZoneConfigured(),
         ];
     }
 
@@ -479,7 +538,16 @@ class ScheduledPublishPlugin extends GenericPlugin implements HasTaskScheduler
         }
         $date = trim((string) $form->getData('scheduledPublishDate'));
         $time = trim((string) $form->getData('scheduledPublishTime'));
+        $schedule = $this->getSchedule();
+        // While a task is publishing the issue (state "processing", a few seconds) the
+        // schedule is locked: the form may be saved, but not with a changed time.
+        $schedule->reload($issue);
+        $locked = $schedule->getState($issue) === ScheduledPublishSchedule::STATE_PROCESSING;
         if ($date === '' && $time === '') {
+            if ($locked) {
+                $form->addError('scheduledPublishDate', __('plugins.generic.scheduledPublish.form.locked'));
+                $form->addErrorField('scheduledPublishDate');
+            }
             return Hook::CONTINUE;
         }
         $at = ScheduledPublishSchedule::parseInput($date, $time);
@@ -488,9 +556,14 @@ class ScheduledPublishPlugin extends GenericPlugin implements HasTaskScheduler
             $form->addErrorField('scheduledPublishDate');
             return Hook::CONTINUE;
         }
+        $existing = $schedule->getAt($issue);
+        if ($locked && $existing !== $at) {
+            $form->addError('scheduledPublishDate', __('plugins.generic.scheduledPublish.form.locked'));
+            $form->addErrorField('scheduledPublishDate');
+            return Hook::CONTINUE;
+        }
         // Keep an existing schedule as it is even if its time has passed meanwhile; only a
         // new or changed time has to be in the future.
-        $existing = $this->getSchedule()->getAt($issue);
         if ($existing !== $at && strtotime($at) <= time()) {
             $form->addError('scheduledPublishDate', __('plugins.generic.scheduledPublish.form.past'));
             $form->addErrorField('scheduledPublishDate');
@@ -513,6 +586,13 @@ class ScheduledPublishPlugin extends GenericPlugin implements HasTaskScheduler
         $date = trim((string) $form->getData('scheduledPublishDate'));
         $time = trim((string) $form->getData('scheduledPublishTime'));
 
+        // The core saves the whole object right after this hook: start from what is stored
+        // now, not from what the object was loaded with (a claim may have happened since).
+        $schedule->reload($issue);
+        if ($schedule->getState($issue) === ScheduledPublishSchedule::STATE_PROCESSING) {
+            return Hook::CONTINUE; // locked while a task publishes the issue
+        }
+
         if ($date === '' && $time === '') {
             if ($schedule->getState($issue)) {
                 $schedule->clear($issue);
@@ -523,8 +603,12 @@ class ScheduledPublishPlugin extends GenericPlugin implements HasTaskScheduler
         if ($at === null) {
             return Hook::CONTINUE; // refused by validate()
         }
-        if ($schedule->getAt($issue) === $at && $schedule->getState($issue) === ScheduledPublishSchedule::STATE_SCHEDULED) {
+        $existing = $schedule->getAt($issue);
+        if ($existing === $at && $schedule->getState($issue) === ScheduledPublishSchedule::STATE_SCHEDULED) {
             return Hook::CONTINUE; // unchanged
+        }
+        if ($existing !== $at && strtotime($at) <= time()) {
+            return Hook::CONTINUE; // a past time is never accepted, also where no validate hook ran (new issue)
         }
         $user = Application::get()->getRequest()->getUser();
         $schedule->set($issue, $at, $user ? (int) $user->getId() : null);

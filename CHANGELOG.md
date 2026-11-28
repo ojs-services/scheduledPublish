@@ -2,6 +2,21 @@
 
 Requires OJS 3.4.0.x or 3.5.0.x; PHP 8.1–8.2. OJS 3.3 has its own package (1.x); a package does not work on the other line.
 
+## 2.0.0.2 — 2026-11-28
+
+Closing round; no new features.
+
+- **English fallback.** In an interface language the plugin has no file for, and for any text a translation lacks, the plugin's texts appear in English instead of `##key##`. OJS's own texts are not affected.
+- **Wrong package.** Installed on OJS 3.3, this package shows an inert *wrong package* row in the plugin list, repairs the plugin's version record so that the OJS 3.3 package installs again, and clears the stale task list that made the task runner fail at the end of every request. `version.xml` declares the compatible OJS versions (3.4.0.x, 3.5.0.x).
+- **Form and lock.** The schedule is locked while a task publishes the issue; the form reloads the stored state before the issue is saved, so a form opened earlier cannot overwrite a running publication; a past time is refused in every save path.
+- **Event log.** The articles published with a scheduled issue are logged under the user who scheduled it.
+- **Tasks.** Due issues and due articles are found with one query over all journals (OJS 3.4 and 3.5 store the article's issue differently; the query follows the schema it finds), and only the due articles are loaded.
+- **Settings.** The settings handler itself checks the site administrator role, POST and the CSRF token, in addition to OJS's plugin grid policy.
+- **Time zone.** The issue form and the settings page say when `config.inc.php` sets no `time_zone`.
+- Warnings use OJS's notification markup instead of inline styles.
+- The issue form's line about articles with a later date passed its number as `count`, which OJS 3.4 and 3.5 reserve for plural forms, so the line showed its raw key; the parameter is now `total`.
+- Documentation: wrong package, removing the plugin and leftover data, event log, time zone and cron, interface language.
+
 ## 2.0.0.1 — 2026-11-08
 
 Fixes from the first-release review; no new features.
