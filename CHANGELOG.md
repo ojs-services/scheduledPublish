@@ -2,13 +2,13 @@
 
 Requires OJS 3.3.0.x; PHP 7.4–8.2. OJS 3.4 and 3.5 have their own package; a package does not work on the other line.
 
-## 1.2.0.3 — 2026-11-28
+## 1.2.0.4 — 2026-11-28
 
 Closing round; no new features.
 
 - **English fallback.** In an interface language the plugin has no file for, and for any text a translation lacks, the plugin's texts appear in English instead of `##key##`. OJS's own texts are not affected.
 - **Locale cache.** The compiled copies of the plugin's locale files are refreshed when the files change, also when the package is older than the site's last compile; new texts no longer show as raw keys after an update.
-- **Wrong package.** Installed on OJS 3.4 or 3.5, this package shows an inert *wrong package* row in the plugin list instead of disappearing, and clears a stale task list; the row carries the plugin's own class name, so OJS's plugin loader accepts it silently. `version.xml` declares the compatible OJS versions (3.3.0.x).
+- **Wrong package.** Installed on OJS 3.4 or 3.5, this package shows an inert *wrong package* row in the plugin list instead of disappearing, and clears a stale task list; the row carries the plugin's own class name, so OJS's plugin loader accepts it silently. On a site that once had the OJS 3.4–3.5 package, the version record is put back on that line so the row can be deleted and the right package installed. `version.xml` declares the compatible OJS versions (3.3.0.x).
 - **Form and lock.** The schedule is locked while a task publishes the issue; the form reloads the stored state before the issue is saved, so a form opened earlier cannot overwrite a running publication; a past time is refused in every save path.
 - **Event log.** The articles published with a scheduled issue are logged under the user who scheduled it.
 - **Tasks.** Due issues and due articles are found with one query over all journals, and only the due articles are loaded. The reader notification logs a start line with the number of users and a finish line, and closes the visitor's response first where the server allows it (PHP-FPM).
