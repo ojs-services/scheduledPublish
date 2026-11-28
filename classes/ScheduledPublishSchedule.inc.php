@@ -99,6 +99,24 @@ class ScheduledPublishSchedule
         $issue->setData(self::FIELD_NOTE, null);
     }
 
+    /**
+     * Put the stored scheduling data on the object, replacing whatever the object was
+     * loaded with. The issue form saves the whole object; without this, a form opened
+     * before a task claimed the issue would write the old state back over the claim.
+     */
+    public function reload($issue)
+    {
+        $this->detach($issue);
+        $rows = Capsule::table('issue_settings')
+            ->where('issue_id', (int) $issue->getId())
+            ->whereIn('setting_name', self::fieldNames())
+            ->select('setting_name', 'setting_value')
+            ->get();
+        foreach ($rows as $row) {
+            $issue->setData($row->setting_name, $row->setting_value);
+        }
+    }
+
     /** Remove the scheduling data from the object only, so a following save does not write it. */
     public function detach($issue)
     {
@@ -124,13 +142,17 @@ class ScheduledPublishSchedule
     }
 
     /**
-     * Issues of a journal whose scheduled time has arrived and that are still unpublished.
-     * @param $contextId int
+     * Issues of the given journals whose scheduled time has arrived and that are still
+     * unpublished. One query for all journals.
+     * @param $contextIds int[]
      * @param $now string Y-m-d H:i:s
-     * @return array of ['issue_id' => int, 'at' => string], oldest first
+     * @return array of ['context_id' => int, 'issue_id' => int, 'at' => string], oldest first
      */
-    public function findDue($contextId, $now)
+    public function findDue(array $contextIds, $now)
     {
+        if (!$contextIds) {
+            return [];
+        }
         $rows = Capsule::table('issues AS i')
             ->join('issue_settings AS st', function ($join) {
                 $join->on('st.issue_id', '=', 'i.issue_id')
@@ -141,16 +163,16 @@ class ScheduledPublishSchedule
                 $join->on('a.issue_id', '=', 'i.issue_id')
                     ->where('a.setting_name', '=', self::FIELD_AT);
             })
-            ->where('i.journal_id', (int) $contextId)
+            ->whereIn('i.journal_id', array_map('intval', $contextIds))
             ->where('i.published', 0)
             ->where('a.setting_value', '<=', $now)
             ->orderBy('a.setting_value')
             ->orderBy('i.issue_id')
-            ->select('i.issue_id', 'a.setting_value AS at')
+            ->select('i.journal_id', 'i.issue_id', 'a.setting_value AS at')
             ->get();
         $due = [];
         foreach ($rows as $row) {
-            $due[] = ['issue_id' => (int) $row->issue_id, 'at' => (string) $row->at];
+            $due[] = ['context_id' => (int) $row->journal_id, 'issue_id' => (int) $row->issue_id, 'at' => (string) $row->at];
         }
         return $due;
     }
@@ -192,10 +214,15 @@ class ScheduledPublishSchedule
 
     /**
      * Release claims older than CLAIM_STALE_SECONDS so an interrupted run is retried.
+     * One query for all journals.
+     * @param $contextIds int[]
      * @return int Number of released issues
      */
-    public function releaseStale($contextId)
+    public function releaseStale(array $contextIds)
     {
+        if (!$contextIds) {
+            return 0;
+        }
         $limit = Core::getCurrentDate(time() - self::CLAIM_STALE_SECONDS);
         $rows = Capsule::table('issues AS i')
             ->join('issue_settings AS st', function ($join) {
@@ -207,21 +234,24 @@ class ScheduledPublishSchedule
                 $join->on('c.issue_id', '=', 'i.issue_id')
                     ->where('c.setting_name', '=', self::FIELD_CLAIMED_AT);
             })
-            ->where('i.journal_id', (int) $contextId)
+            ->whereIn('i.journal_id', array_map('intval', $contextIds))
             ->where(function ($query) use ($limit) {
                 $query->whereNull('c.setting_value')->orWhere('c.setting_value', '<', $limit);
             })
             ->select('i.issue_id')
             ->get();
-        $released = 0;
+        $issueIds = [];
         foreach ($rows as $row) {
-            $released += Capsule::table('issue_settings')
-                ->where('issue_id', (int) $row->issue_id)
-                ->where('setting_name', self::FIELD_STATE)
-                ->where('setting_value', self::STATE_PROCESSING)
-                ->update(['setting_value' => self::STATE_SCHEDULED]);
+            $issueIds[] = (int) $row->issue_id;
         }
-        return $released;
+        if (!$issueIds) {
+            return 0;
+        }
+        return (int) Capsule::table('issue_settings')
+            ->whereIn('issue_id', $issueIds)
+            ->where('setting_name', self::FIELD_STATE)
+            ->where('setting_value', self::STATE_PROCESSING)
+            ->update(['setting_value' => self::STATE_SCHEDULED]);
     }
 
     /** Write one setting row directly (used by the task, outside the issue form). */

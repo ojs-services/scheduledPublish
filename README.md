@@ -31,6 +31,10 @@ The issue's publication date is the **scheduled time**, not the moment the task 
 - **Cancel:** empty the date in the issue form and save. Publishing the issue by hand also cancels the schedule.
 - **One publish:** a claim on the issue prevents two overlapping runs from publishing it twice. An interrupted run is retried after 30 minutes.
 - **Runner check:** the issue form and the settings page warn when the plugin's tasks have not run for an hour or the acron plugin is disabled. Right after installation the warning may show until the first run.
+- **While an issue is being published** (a few seconds, shown as *Publishing…*) its schedule is locked: the issue form can still be saved, but the date and time cannot be changed.
+- **Time zone and cron:** if `config.inc.php` sets no `time_zone`, the issue form and the settings page say so. OJS then uses PHP's default, which can differ between the web server and the command line; set `time_zone` if a cron job runs the tasks.
+- **Event log:** the articles published with a scheduled issue are logged under the user who scheduled the issue, as on a manual publish by that editor. An article published on its own date by the article task is logged under the user of the request that ran the task runner (none on the command line); the task log names the article.
+- **Interface language:** the plugin ships English, Turkish and Spanish. In any other interface language, and for any text a translation lacks, the plugin's texts appear in English instead of raw keys; OJS's own texts are not affected.
 
 ## Requirements
 
@@ -46,13 +50,21 @@ Upgrading from 1.1.0.0: in the generic plugins list open the plugin's *Upgrade* 
 
 **Before disabling or removing the plugin,** check the articles left in the *Scheduled* state with a future date and the issues with a schedule: without the plugin OJS 3.3 publishes neither (it runs no such task). Publish them by hand, or leave the plugin enabled until their dates have passed. A schedule is kept while the plugin is disabled and, within the tolerance window, runs when the plugin is enabled again.
 
+**Wrong package.** If this OJS 3.3 package is uploaded to an OJS 3.4 or 3.5 site, or the OJS 3.4–3.5 package to an OJS 3.3 site, the plugin list shows a row *Scheduled Publish: wrong package* that cannot be enabled and does nothing else. On OJS 3.3 it also repairs the plugin's version record, so the right package installs again afterwards. Delete that row, then upload the right package with *Upload a new plugin*. Should the task runner still list the old tasks, open the acron plugin's *Reload Scheduled Tasks*.
+
+## Removing the plugin
+
+Deleting the plugin removes its files and its version record. It leaves behind, harmlessly: its site settings in `plugin_settings` (`toleranceHours`, `lastRunAt`, `cronTabFlushedFor`; on sites that had 1.1.0.0 also `cronTabFlushed`), the scheduling fields of scheduled or expired issues in `issue_settings` (names starting with `scheduledPublish`), and the run records of its two tasks in `scheduled_tasks` (from 1.1.0.0 also the row of `lib.pkp.classes.task.PublishSubmissions`). They can be deleted by hand.
+
+If the plugin's texts show as `##…##` after a downgraded copy was reinstalled with the very same package, clear the data caches (*Administration → Clear Data Caches*).
+
 ## Who schedules
 
 Scheduling is part of the issue form, so it follows OJS's own permission: journal managers (and site administrators) who can edit and publish issues.
 
 ## Logs
 
-Every run writes to OJS's scheduled task log (`files_dir/scheduledTaskLogs/ScheduledPublish*.log`): the issue published, the scheduled and actual time, how many articles were published or kept waiting, how many users were notified, and any step that failed.
+Every run writes to OJS's scheduled task log (`files_dir/scheduledTaskLogs/ScheduledPublish*.log`): the issue published, the scheduled and actual time and the user who scheduled it, how many articles were published or kept waiting, the reader notification with a start line (number of users) and a finish line (a missing finish line means the run was interrupted), and any step that failed.
 
 ## License
 

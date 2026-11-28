@@ -10,7 +10,8 @@
  * issue flags, delayed open access, the IssueGridHandler::publishIssue hook, current issue,
  * the scheduled articles, and the reader notification under OJS's own rule. Differences:
  * the publication date is the scheduled time, not the moment the task ran; the request
- * carries the issue's journal; and the scheduling data is removed before the notification.
+ * carries the issue's journal and, for the event log, the user who scheduled the issue;
+ * and the scheduling data is removed before the notification.
  */
 
 import('plugins.generic.scheduledPublish.classes.ScheduledPublishSchedule');
@@ -60,6 +61,20 @@ class ScheduledPublishIssuePublisher
         $contextId = (int) $journal->getId();
         $request = Application::get()->getRequest();
 
+        // The task runs in a visitor's request (or on the command line). The event log of
+        // each published article names the request's user; make that the user who
+        // scheduled the issue, as on a manual publish by that editor, and restore after.
+        $scheduledBy = $this->_schedule->getBy($issue);
+        $actor = null;
+        if ($scheduledBy) {
+            $userDao = DAORegistry::getDAO('UserDAO'); /* @var $userDao UserDAO */
+            $actor = $userDao->getById($scheduledBy);
+        }
+        $previousUser = Registry::get('user', true, null);
+        if ($actor) {
+            Registry::set('user', $actor);
+        }
+
         $saved = ScheduledPublishContext::enter($journal);
         $this->_plugin->setPublishing(true);
         $vars = & $request->getUserVars();
@@ -107,8 +122,8 @@ class ScheduledPublishIssuePublisher
             // 8. The schedule is done.
             $this->_schedule->clear($issue);
             $this->_log(sprintf(
-                'Issue %d published (scheduled %s, run %s); articles published: %d, waiting for their own date: %d; %s.',
-                $issue->getId(), $scheduledAt, Core::getCurrentDate(), $articles['published'], $articles['waiting'], $articles['timing']
+                'Issue %d published (scheduled %s by user %s, run %s); articles published: %d, waiting for their own date: %d; %s.',
+                $issue->getId(), $scheduledAt, $scheduledBy ? (string) $scheduledBy : '-', Core::getCurrentDate(), $articles['published'], $articles['waiting'], $articles['timing']
             ), SCHEDULED_TASK_MESSAGE_TYPE_NOTICE);
 
             // 9. Reader notification under OJS's own rule (decision 4), last. The issue is
@@ -130,6 +145,13 @@ class ScheduledPublishIssuePublisher
             }
             $this->_plugin->setPublishing(false);
             ScheduledPublishContext::leave($saved);
+            if ($actor) {
+                if ($previousUser !== null) {
+                    Registry::set('user', $previousUser);
+                } else {
+                    Registry::delete('user');
+                }
+            }
         }
     }
 
@@ -228,6 +250,16 @@ class ScheduledPublishIssuePublisher
         $notificationManager = new NotificationManager();
         $userGroupDao = DAORegistry::getDAO('UserGroupDAO'); /* @var $userGroupDao UserGroupDAO */
         $allUsers = $userGroupDao->getUsersByContextId($contextId);
+
+        // OJS 3.3 sends these emails one by one, here at the end of a visitor's request.
+        // A start line with the count and a finish line make an interrupted run visible
+        // in the log (no finish line). Under PHP-FPM the response is closed first, so the
+        // visitor does not wait for the emails.
+        $this->_log(sprintf('Issue %d: notifying %d users, start.', $issue->getId(), (int) $allUsers->getCount()), SCHEDULED_TASK_MESSAGE_TYPE_NOTICE);
+        if (PHP_SAPI !== 'cli' && function_exists('fastcgi_finish_request')) {
+            @fastcgi_finish_request();
+        }
+
         $count = 0;
         $failed = 0;
         while ($user = $allUsers->next()) {
@@ -249,6 +281,7 @@ class ScheduledPublishIssuePublisher
         if ($failed) {
             $this->_log(sprintf('Issue %d: notification failed for %d user(s).', $issue->getId(), $failed), SCHEDULED_TASK_MESSAGE_TYPE_WARNING);
         }
+        $this->_log(sprintf('Issue %d: notifying users, finish: %d notified, %d failed.', $issue->getId(), $count, $failed), SCHEDULED_TASK_MESSAGE_TYPE_NOTICE);
         return $count;
     }
 

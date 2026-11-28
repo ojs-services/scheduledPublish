@@ -1,6 +1,7 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: scheduledPublish 1.2.0.1\n"
+"Project-Id-Version: scheduledPublish 1.2.0.2
+"
 "Report-Msgid-Bugs-To: info@ojs-services.com\n"
 "Last-Translator: OJS Services <info@ojs-services.com>\n"
 "Language-Team: \n"
@@ -64,7 +65,7 @@ msgid "plugins.generic.scheduledPublish.form.delayNote"
 msgstr "Sayı, planlanan saatten sonra siteye gelen ilk ziyarette, genellikle bir dakika içinde yayınlanır. {$hours} saat içinde ziyaret gelmezse sayı yayınlanmaz ve burada uyarı görürsünüz."
 
 msgid "plugins.generic.scheduledPublish.form.futureArticles"
-msgstr "Bu sayıdaki {$count} makalenin yayın tarihi planlanan saatten sonra. Bunlar sayıyla birlikte görünmez; her biri kendi tarihinde yayınlanır."
+msgstr "Bu sayıdaki {$total} makalenin yayın tarihi planlanan saatten sonra. Bunlar sayıyla birlikte görünmez; her biri kendi tarihinde yayınlanır."
 
 msgid "plugins.generic.scheduledPublish.form.currentIssue"
 msgstr "Şu anda güncel sayı: {$issue}. Bu sayı yayınlanınca, \"Sayıyı Yayınla\" ile olduğu gibi, güncel sayı bu olur."
@@ -104,3 +105,12 @@ msgstr "Planlı Yayın: zamanı gelen sayıları yayınla"
 
 msgid "plugins.generic.scheduledPublish.task.submissions"
 msgstr "Planlı Yayın: zamanı gelen makaleleri yayınla"
+
+msgid "plugins.generic.scheduledPublish.form.locked"
+msgstr "Sayı şu anda yayınlanıyor; planı değiştirilemez. Formu tarih ve saati değiştirmeden kaydedin ya da bir dakika sonra yeniden deneyin."
+
+msgid "plugins.generic.scheduledPublish.form.timeZoneUnset"
+msgstr "config.inc.php içinde time_zone ayarlı değil; OJS sunucunun varsayılanını kullanıyor ({$timezone}). Görevler komut satırından da (cron) çalışıyorsa iki tarafın aynı saati okuması için time_zone ayarlayın."
+
+msgid "plugins.generic.scheduledPublish.settings.timeZoneUnset"
+msgstr "config.inc.php içinde time_zone ayarlı değil; OJS sunucunun varsayılanını kullanıyor ({$timezone}). Görevler komut satırından da (cron) çalışıyorsa iki tarafın aynı saati okuması için time_zone ayarlayın."

@@ -36,47 +36,50 @@ class ScheduledPublishIssueTask extends ScheduledTask
         $toleranceSeconds = $plugin->getToleranceHours() * 3600;
         $now = Core::getCurrentDate();
 
-        $contextIds = Services::get('context')->getIds(['isEnabled' => true]);
-        foreach ($contextIds as $contextId) {
-            $released = $schedule->releaseStale($contextId);
-            if ($released) {
-                $this->addExecutionLogEntry(sprintf('Journal %d: %d abandoned claim(s) released for retry.', $contextId, $released), SCHEDULED_TASK_MESSAGE_TYPE_WARNING);
+        // One query for all enabled journals, not one per journal.
+        $contextIds = array_map('intval', (array) Services::get('context')->getIds(['isEnabled' => true]));
+        if (!$contextIds) {
+            return true;
+        }
+        $released = $schedule->releaseStale($contextIds);
+        if ($released) {
+            $this->addExecutionLogEntry(sprintf('%d abandoned claim(s) released for retry.', $released), SCHEDULED_TASK_MESSAGE_TYPE_WARNING);
+        }
+
+        foreach ($schedule->findDue($contextIds, $now) as $due) {
+            $contextId = $due['context_id'];
+            $issueId = $due['issue_id'];
+            $late = time() - strtotime($due['at']);
+
+            if ($late > $toleranceSeconds) {
+                $note = sprintf('expired: scheduled %s, first run %s, tolerance %d h', $due['at'], $now, $plugin->getToleranceHours());
+                $schedule->expire($issueId, $note);
+                $this->addExecutionLogEntry(sprintf('Journal %d, issue %d NOT published: %s.', $contextId, $issueId, $note), SCHEDULED_TASK_MESSAGE_TYPE_WARNING);
+                continue;
             }
 
-            foreach ($schedule->findDue($contextId, $now) as $due) {
-                $issueId = $due['issue_id'];
-                $late = time() - strtotime($due['at']);
+            if (!$schedule->claim($issueId)) {
+                $this->addExecutionLogEntry(sprintf('Journal %d, issue %d: already being published by another run.', $contextId, $issueId), SCHEDULED_TASK_MESSAGE_TYPE_NOTICE);
+                continue;
+            }
 
-                if ($late > $toleranceSeconds) {
-                    $note = sprintf('expired: scheduled %s, first run %s, tolerance %d h', $due['at'], $now, $plugin->getToleranceHours());
-                    $schedule->expire($issueId, $note);
-                    $this->addExecutionLogEntry(sprintf('Journal %d, issue %d NOT published: %s.', $contextId, $issueId, $note), SCHEDULED_TASK_MESSAGE_TYPE_WARNING);
+            try {
+                if ($late > 120) {
+                    $this->addExecutionLogEntry(sprintf('Journal %d, issue %d: running %d minutes after the scheduled time.', $contextId, $issueId, (int) round($late / 60)), SCHEDULED_TASK_MESSAGE_TYPE_NOTICE);
+                }
+                $publisher->publish($issueId, $due['at']);
+            } catch (Throwable $e) {
+                error_log('[scheduledPublish] issue ' . $issueId . ': ' . $e->getMessage());
+                $issueDao = DAORegistry::getDAO('IssueDAO'); /* @var $issueDao IssueDAO */
+                $issue = $issueDao->getById($issueId, null, false);
+                if ($issue && $issue->getPublished()) {
+                    // The issue is out; only a step after the publish itself failed.
+                    $schedule->clear($issue);
+                    $this->addExecutionLogEntry(sprintf('Journal %d, issue %d: published, but a later step failed: %s', $contextId, $issueId, $e->getMessage()), SCHEDULED_TASK_MESSAGE_TYPE_ERROR);
                     continue;
                 }
-
-                if (!$schedule->claim($issueId)) {
-                    $this->addExecutionLogEntry(sprintf('Journal %d, issue %d: already being published by another run.', $contextId, $issueId), SCHEDULED_TASK_MESSAGE_TYPE_NOTICE);
-                    continue;
-                }
-
-                try {
-                    if ($late > 120) {
-                        $this->addExecutionLogEntry(sprintf('Journal %d, issue %d: running %d minutes after the scheduled time.', $contextId, $issueId, (int) round($late / 60)), SCHEDULED_TASK_MESSAGE_TYPE_NOTICE);
-                    }
-                    $publisher->publish($issueId, $due['at']);
-                } catch (Throwable $e) {
-                    error_log('[scheduledPublish] issue ' . $issueId . ': ' . $e->getMessage());
-                    $issueDao = DAORegistry::getDAO('IssueDAO'); /* @var $issueDao IssueDAO */
-                    $issue = $issueDao->getById($issueId, null, false);
-                    if ($issue && $issue->getPublished()) {
-                        // The issue is out; only a step after the publish itself failed.
-                        $schedule->clear($issue);
-                        $this->addExecutionLogEntry(sprintf('Journal %d, issue %d: published, but a later step failed: %s', $contextId, $issueId, $e->getMessage()), SCHEDULED_TASK_MESSAGE_TYPE_ERROR);
-                        continue;
-                    }
-                    $schedule->noteFailure($issueId, 'error: ' . $e->getMessage());
-                    $this->addExecutionLogEntry(sprintf('Journal %d, issue %d: publishing failed, will be retried after %d minutes. %s', $contextId, $issueId, ScheduledPublishSchedule::CLAIM_STALE_SECONDS / 60, $e->getMessage()), SCHEDULED_TASK_MESSAGE_TYPE_ERROR);
-                }
+                $schedule->noteFailure($issueId, 'error: ' . $e->getMessage());
+                $this->addExecutionLogEntry(sprintf('Journal %d, issue %d: publishing failed, will be retried after %d minutes. %s', $contextId, $issueId, ScheduledPublishSchedule::CLAIM_STALE_SECONDS / 60, $e->getMessage()), SCHEDULED_TASK_MESSAGE_TYPE_ERROR);
             }
         }
 

@@ -1,6 +1,7 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: scheduledPublish 1.2.0.1\n"
+"Project-Id-Version: scheduledPublish 1.2.0.2
+"
 "Report-Msgid-Bugs-To: info@ojs-services.com\n"
 "Last-Translator: OJS Services <info@ojs-services.com>\n"
 "Language-Team: \n"
@@ -64,7 +65,7 @@ msgid "plugins.generic.scheduledPublish.form.delayNote"
 msgstr "El número se publica en la primera visita al sitio posterior a la hora programada, normalmente en menos de un minuto. Si no hay ninguna visita en {$hours} horas, el número no se publica y aquí aparece un aviso."
 
 msgid "plugins.generic.scheduledPublish.form.futureArticles"
-msgstr "{$count} artículo(s) de este número tienen una fecha de publicación posterior a la hora programada. No aparecerán con el número; cada uno se publica en su propia fecha."
+msgstr "{$total} artículo(s) de este número tienen una fecha de publicación posterior a la hora programada. No aparecerán con el número; cada uno se publica en su propia fecha."
 
 msgid "plugins.generic.scheduledPublish.form.currentIssue"
 msgstr "El número actual es ahora {$issue}. Al publicarse este número pasará a ser el actual, como con \"Publicar número\"."
@@ -104,3 +105,12 @@ msgstr "Publicación programada: publicar los números pendientes"
 
 msgid "plugins.generic.scheduledPublish.task.submissions"
 msgstr "Publicación programada: publicar los artículos pendientes"
+
+msgid "plugins.generic.scheduledPublish.form.locked"
+msgstr "El número se está publicando en este momento; su programación no se puede cambiar. Guarde el formulario sin cambiar la fecha y la hora, o inténtelo de nuevo en un minuto."
+
+msgid "plugins.generic.scheduledPublish.form.timeZoneUnset"
+msgstr "config.inc.php no define time_zone; OJS usa el valor predeterminado del servidor ({$timezone}). Si las tareas también se ejecutan desde la línea de comandos (cron), defina time_zone para que ambos lados usen el mismo reloj."
+
+msgid "plugins.generic.scheduledPublish.settings.timeZoneUnset"
+msgstr "config.inc.php no define time_zone; OJS usa el valor predeterminado del servidor ({$timezone}). Si las tareas también se ejecutan desde la línea de comandos (cron), defina time_zone para que ambos lados usen el mismo reloj."

@@ -15,7 +15,7 @@
 	{include file="controllers/notification/inPlaceNotification.tpl" notificationId="scheduledPublishSettingsFormNotification"}
 
 	{if $scheduledPublishRunnerWarning}
-		<p class="scheduledPublishWarning" style="color:#d00000;font-weight:bold;">{translate key="plugins.generic.scheduledPublish.settings.runnerWarning"}</p>
+		<div class="pkp_notification scheduledPublishWarning"><div class="notifyWarning">{translate key="plugins.generic.scheduledPublish.settings.runnerWarning"}</div></div>
 	{/if}
 
 	<p>{translate key="plugins.generic.scheduledPublish.settings.intro"}</p>
@@ -27,6 +27,9 @@
 	{/fbvFormArea}
 
 	<p class="description">{translate key="plugins.generic.scheduledPublish.settings.timeZone" timezone=$scheduledPublishTimeZone|escape}</p>
+	{if $scheduledPublishTimeZoneUnset}
+		<p class="description">{translate key="plugins.generic.scheduledPublish.settings.timeZoneUnset" timezone=$scheduledPublishTimeZone|escape}</p>
+	{/if}
 	<p class="description">{translate key="plugins.generic.scheduledPublish.settings.runner"}</p>
 
 	{fbvFormButtons submitText="common.save"}

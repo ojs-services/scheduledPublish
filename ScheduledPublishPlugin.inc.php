@@ -18,7 +18,7 @@ import('lib.pkp.classes.plugins.GenericPlugin');
 class ScheduledPublishPlugin extends GenericPlugin
 {
     /** Must match version.xml; used to refresh the task runner's cached task list once per version. */
-    const VERSION = '1.2.0.1';
+    const VERSION = '1.2.0.2';
 
     /** Tolerance window: hours after the scheduled time within which a late run still publishes. */
     const TOLERANCE_DEFAULT = 24;
@@ -42,6 +42,9 @@ class ScheduledPublishPlugin extends GenericPlugin
     /** The task runner is considered stalled when no task ran for this long. */
     const RUNNER_STALE_SECONDS = 3600;
 
+    /** This product's locale keys start with this. */
+    const LOCALE_PREFIX = 'plugins.generic.scheduledPublish.';
+
     /** @var ScheduledPublishSchedule|null */
     private $_schedule = null;
 
@@ -55,6 +58,7 @@ class ScheduledPublishPlugin extends GenericPlugin
             return false;
         }
         self::$_instance = $this;
+        $this->_refreshLocaleCache();
         $this->addLocaleData();
 
         if (self::$_hooksRegistered) {
@@ -153,9 +157,19 @@ class ScheduledPublishPlugin extends GenericPlugin
     public function manage($args, $request)
     {
         if ($request->getUserVar('verb') === 'settings') {
+            // The plugin grid's policy already requires a site administrator for a
+            // site-wide plugin; the handler checks again, and a save must be a POST
+            // with a valid CSRF token before the form is even read.
+            import('lib.pkp.classes.security.Validation');
+            if (!$request->getUser() || !Validation::isSiteAdmin()) {
+                return new JSONMessage(false);
+            }
             $this->import('classes.ScheduledPublishSettingsForm');
             $form = new ScheduledPublishSettingsForm($this);
             if ($request->getUserVar('save')) {
+                if (!$request->isPost() || !$request->checkCSRF()) {
+                    return new JSONMessage(false);
+                }
                 $form->readInputData();
                 if ($form->validate()) {
                     $form->execute();
@@ -227,6 +241,69 @@ class ScheduledPublishPlugin extends GenericPlugin
     public function getTimeZoneLabel()
     {
         return date_default_timezone_get();
+    }
+
+    /**
+     * Whether config.inc.php names a time zone. Without it OJS falls back to PHP's, which
+     * differs between the web server and the command line on many servers.
+     * @return bool
+     */
+    public function isTimeZoneConfigured()
+    {
+        return (bool) Config::getVar('general', 'time_zone');
+    }
+
+    /**
+     * English fallback for this product's own texts (OJS 3.3 shows ##key## for a missing
+     * key): the English file goes FIRST. OJS searches the registered files from the last
+     * one back, so the language's own file wins and anything it lacks comes from English.
+     * The product's files hold only its own keys, so OJS's translations are never touched.
+     * @copydoc Plugin::getLocaleFilename()
+     */
+    public function getLocaleFilename($locale)
+    {
+        $files = (array) parent::getLocaleFilename($locale);
+        $english = $this->getPluginPath() . '/locale/en_US/locale.po';
+        if ($locale !== 'en_US' && file_exists($english)) {
+            array_unshift($files, $english);
+        }
+        return $files;
+    }
+
+    /**
+     * OJS 3.3 recompiles a locale file only when the .po file is newer than the compiled
+     * copy; package files carry the time the package was built, so an installation made
+     * after the site's last compile would keep the old texts and show new keys as ##key##.
+     * When the signature (size and time) of this product's locale files changes, its own
+     * compiled copies are removed; nothing else in the cache is touched.
+     */
+    private function _refreshLocaleCache()
+    {
+        $dir = $this->getPluginPath() . '/locale';
+        $files = [];
+        foreach ((array) @scandir($dir) as $locale) {
+            if ($locale !== '.' && $locale !== '..' && is_file("$dir/$locale/locale.po")) {
+                $files[] = "$dir/$locale/locale.po"; // the path string OJS itself uses, hence the same cache name
+            }
+        }
+        $signature = '';
+        foreach ($files as $file) {
+            $signature .= $file . ':' . filesize($file) . ':' . filemtime($file) . ';';
+        }
+        $signature = md5($signature);
+        import('lib.pkp.classes.cache.CacheManager');
+        $cacheDir = CacheManager::getFileCachePath();
+        $marker = $cacheDir . DIRECTORY_SEPARATOR . 'scheduledPublish' . DIRECTORY_SEPARATOR . 'locale-files.txt';
+        if (@file_get_contents($marker) === $signature) {
+            return;
+        }
+        foreach ($files as $file) {
+            @unlink($cacheDir . DIRECTORY_SEPARATOR . 'fc-locale-' . md5($file) . '.php');
+        }
+        if (!is_dir(dirname($marker))) {
+            @mkdir(dirname($marker), 0775, true);
+        }
+        @file_put_contents($marker, $signature);
     }
 
     /**
@@ -415,6 +492,7 @@ class ScheduledPublishPlugin extends GenericPlugin
             'scheduledPublishCurrentIssue' => $currentIssueLabel,
             'scheduledPublishIcn' => $this->getIcnStatus($context->getId()),
             'scheduledPublishRunnerWarning' => $this->isTaskRunnerStale(),
+            'scheduledPublishTimeZoneUnset' => !$this->isTimeZoneConfigured(),
         ];
     }
 
@@ -437,19 +515,33 @@ class ScheduledPublishPlugin extends GenericPlugin
         }
         $date = trim((string) $form->getData('scheduledPublishDate'));
         $time = trim((string) $form->getData('scheduledPublishTime'));
+        $this->import('classes.ScheduledPublishSchedule');
+        $schedule = $this->getSchedule();
+        // While a task is publishing the issue (state "processing", a few seconds) the
+        // schedule is locked: the form may be saved, but not with a changed time.
+        $schedule->reload($issue);
+        $locked = $schedule->getState($issue) === ScheduledPublishSchedule::STATE_PROCESSING;
         if ($date === '' && $time === '') {
+            if ($locked) {
+                $form->addError('scheduledPublishDate', __('plugins.generic.scheduledPublish.form.locked'));
+                $form->addErrorField('scheduledPublishDate');
+            }
             return false;
         }
-        $this->import('classes.ScheduledPublishSchedule');
         $at = ScheduledPublishSchedule::parseInput($date, $time);
         if ($at === null) {
             $form->addError('scheduledPublishDate', __('plugins.generic.scheduledPublish.form.invalid'));
             $form->addErrorField('scheduledPublishDate');
             return false;
         }
+        $existing = $schedule->getAt($issue);
+        if ($locked && $existing !== $at) {
+            $form->addError('scheduledPublishDate', __('plugins.generic.scheduledPublish.form.locked'));
+            $form->addErrorField('scheduledPublishDate');
+            return false;
+        }
         // Keep an existing schedule as it is even if its time has passed meanwhile; only a
         // new or changed time has to be in the future.
-        $existing = $this->getSchedule()->getAt($issue);
         if ($existing !== $at && strtotime($at) <= time()) {
             $form->addError('scheduledPublishDate', __('plugins.generic.scheduledPublish.form.past'));
             $form->addErrorField('scheduledPublishDate');
@@ -473,6 +565,13 @@ class ScheduledPublishPlugin extends GenericPlugin
         $date = trim((string) $form->getData('scheduledPublishDate'));
         $time = trim((string) $form->getData('scheduledPublishTime'));
 
+        // The core saves the whole object right after this hook: start from what is stored
+        // now, not from what the object was loaded with (a claim may have happened since).
+        $schedule->reload($issue);
+        if ($schedule->getState($issue) === ScheduledPublishSchedule::STATE_PROCESSING) {
+            return false; // locked while a task publishes the issue
+        }
+
         if ($date === '' && $time === '') {
             if ($schedule->getState($issue)) {
                 $schedule->clear($issue);
@@ -483,8 +582,12 @@ class ScheduledPublishPlugin extends GenericPlugin
         if ($at === null) {
             return false; // refused by validate()
         }
-        if ($schedule->getAt($issue) === $at && $schedule->getState($issue) === ScheduledPublishSchedule::STATE_SCHEDULED) {
+        $existing = $schedule->getAt($issue);
+        if ($existing === $at && $schedule->getState($issue) === ScheduledPublishSchedule::STATE_SCHEDULED) {
             return false; // unchanged
+        }
+        if ($existing !== $at && strtotime($at) <= time()) {
+            return false; // a past time is never accepted, also where no validate hook ran (new issue)
         }
         $request = Application::get()->getRequest();
         $user = $request->getUser();

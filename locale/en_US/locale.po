@@ -1,6 +1,7 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: scheduledPublish 1.2.0.1\n"
+"Project-Id-Version: scheduledPublish 1.2.0.2
+"
 "Report-Msgid-Bugs-To: info@ojs-services.com\n"
 "Last-Translator: OJS Services <info@ojs-services.com>\n"
 "Language-Team: \n"
@@ -64,7 +65,7 @@ msgid "plugins.generic.scheduledPublish.form.delayNote"
 msgstr "The issue is published on the first visit to the site after the scheduled time, usually within a minute. If no visit comes within {$hours} hours, the issue is not published and a warning is shown here."
 
 msgid "plugins.generic.scheduledPublish.form.futureArticles"
-msgstr "{$count} article(s) in this issue have a publication date later than the scheduled time. They will not appear with the issue; each is published on its own date."
+msgstr "{$total} article(s) in this issue have a publication date later than the scheduled time. They will not appear with the issue; each is published on its own date."
 
 msgid "plugins.generic.scheduledPublish.form.currentIssue"
 msgstr "The current issue is now {$issue}. When this issue is published it becomes the current issue, as with \"Publish Issue\"."
@@ -104,3 +105,12 @@ msgstr "Scheduled Publish: publish due issues"
 
 msgid "plugins.generic.scheduledPublish.task.submissions"
 msgstr "Scheduled Publish: publish due articles"
+
+msgid "plugins.generic.scheduledPublish.form.locked"
+msgstr "The issue is being published right now; its schedule cannot be changed. Save the form without changing the date and time, or try again in a minute."
+
+msgid "plugins.generic.scheduledPublish.form.timeZoneUnset"
+msgstr "config.inc.php does not set time_zone; OJS uses the server's default ({$timezone}). If the tasks also run from the command line (a cron job), set time_zone so that both sides read the same clock."
+
+msgid "plugins.generic.scheduledPublish.settings.timeZoneUnset"
+msgstr "config.inc.php does not set time_zone; OJS uses the server's default ({$timezone}). If the tasks also run from the command line (a cron job), set time_zone so that both sides read the same clock."
