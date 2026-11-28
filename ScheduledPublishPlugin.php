@@ -48,7 +48,7 @@ use PKP\security\Validation;
 class ScheduledPublishPlugin extends GenericPlugin implements HasTaskScheduler
 {
     /** Must match version.xml; used to refresh the 3.4 task runner's cached task list once per version. */
-    public const VERSION = '2.0.0.2';
+    public const VERSION = '2.0.0.3';
 
     /** Tolerance window: hours after the scheduled time within which a late run still publishes. */
     public const TOLERANCE_DEFAULT = 24;

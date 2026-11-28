@@ -3,11 +3,15 @@
 /**
  * @file ScheduledPublishWrongLine.php
  * Copyright (c) 2026 OJS Services. Distributed under the GNU GPL v3; see LICENSE.
- * @class ScheduledPublishWrongLinePlugin
+ * @class ScheduledPublishPlugin (placeholder, global namespace)
  * @brief Placeholder shown when this OJS 3.4 / 3.5 package is installed on OJS 3.3.
  *
  * Loaded by index.php on OJS 3.3 only, hence the OJS 3.3 API in this file. It registers no
- * hooks and cannot be enabled; the plugin list shows what happened and what to do.
+ * hooks and cannot be enabled; the plugin list shows what happened and what to do. It carries
+ * the product's class name because OJS 3.3 checks the loaded object against the class name in
+ * the versions table and would otherwise raise an assertion on every request. The package's
+ * real class lives in the APP\plugins\generic\scheduledPublish namespace and is never loaded
+ * on OJS 3.3, so the two never meet.
  *
  * OJS 3.3's "Upgrade" looks only at the version number, so this 2.x package is accepted
  * over the 1.x plugin and the 2.x version becomes the current record; after that the 1.x
@@ -20,7 +24,7 @@
 // tara-yoksay: P04 this file runs on OJS 3.3 only (wrong-package placeholder, OJS 3.3 API)
 import('lib.pkp.classes.plugins.GenericPlugin');
 
-class ScheduledPublishWrongLinePlugin extends GenericPlugin
+class ScheduledPublishPlugin extends GenericPlugin
 {
     const PRODUCT_TYPE = 'plugins.generic';
     const PRODUCT = 'scheduledPublish';

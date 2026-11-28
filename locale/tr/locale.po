@@ -1,7 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: scheduledPublish 2.0.0.2
-"
+"Project-Id-Version: scheduledPublish 2.0.0.3\n"
 "Report-Msgid-Bugs-To: info@ojs-services.com\n"
 "Last-Translator: OJS Services <info@ojs-services.com>\n"
 "Language-Team: \n"

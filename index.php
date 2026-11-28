@@ -12,7 +12,7 @@
 // version record so that the OJS 3.3 package can be installed again.
 if (!class_exists('PKP\core\PKPApplication', false)) {
     require_once __DIR__ . '/ScheduledPublishWrongLine.php';
-    return new ScheduledPublishWrongLinePlugin();
+    return new ScheduledPublishPlugin();
 }
 
 require_once __DIR__ . '/ScheduledPublishPlugin.php';
