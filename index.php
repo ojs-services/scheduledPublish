@@ -11,7 +11,7 @@
 // placeholder is returned: it shows in the plugin list, adds no hooks and cannot be enabled.
 if (class_exists('PKP\core\PKPApplication', false)) {
     require_once __DIR__ . '/ScheduledPublishWrongLine.php';
-    return new \APP\plugins\generic\scheduledPublish\ScheduledPublishWrongLinePlugin();
+    return new \APP\plugins\generic\scheduledPublish\ScheduledPublishPlugin();
 }
 
 require_once('ScheduledPublishPlugin.inc.php');

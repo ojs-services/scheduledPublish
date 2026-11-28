@@ -3,11 +3,15 @@
 /**
  * @file ScheduledPublishWrongLine.php
  * Copyright (c) 2026 OJS Services. Distributed under the GNU GPL v3; see LICENSE.
- * @class ScheduledPublishWrongLinePlugin
+ * @class ScheduledPublishPlugin (placeholder)
  * @brief Placeholder shown when this OJS 3.3 package is installed on OJS 3.4 or 3.5.
  *
  * Loaded by index.php on OJS 3.4 and 3.5 only. It registers no hooks and cannot be enabled;
- * the plugin list shows what happened and what to do. It also drops a stale acron task list
+ * the plugin list shows what happened and what to do. It carries the product's class name in
+ * the namespace OJS 3.4+ expects, because the plugin registry checks the loaded object against
+ * the class name stored in the versions table and would otherwise log an error on every request.
+ * The real OJS 3.3 class of the same short name (ScheduledPublishPlugin.inc.php, global) is never
+ * loaded on these versions. It also drops a stale acron task list
  * that still names this package's task classes (a site upgraded from OJS 3.3 with the old
  * plugin folder in place), so the task runner does not try to load them.
  */
@@ -17,7 +21,7 @@ namespace APP\plugins\generic\scheduledPublish;
 use PKP\db\DAORegistry;
 use PKP\plugins\GenericPlugin;
 
-class ScheduledPublishWrongLinePlugin extends GenericPlugin
+class ScheduledPublishPlugin extends GenericPlugin
 {
     /** @copydoc Plugin::register() */
     public function register($category, $path, $mainContextId = null)
