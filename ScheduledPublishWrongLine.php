@@ -20,7 +20,10 @@
  * the version row as a downgrade, and the plugin grid fails on every load while it tries to
  * register the folder. The placeholder therefore makes the newest 2.x row current again, so the
  * grid lists this row and it can be deleted; the OJS 3.4-3.5 package then installs as usual.
- * Only this product's rows are touched.
+ * Only this product's rows are touched. The repair runs from getCurrentVersion(), which the
+ * plugin grid asks right before it would register the folder, and not from register(): the
+ * installer also registers the plugin while it installs, and a repair at that moment would
+ * leave a current 2.x row behind after the core has refused the package and removed the files.
  */
 
 namespace APP\plugins\generic\scheduledPublish;
@@ -38,10 +41,20 @@ class ScheduledPublishPlugin extends GenericPlugin
     {
         $success = parent::register($category, $path, $mainContextId);
         if ($success) {
-            $this->restoreVersionRecord();
             $this->clearStaleTaskList();
         }
         return $success;
+    }
+
+    /**
+     * The plugin grid asks for the current version and, when there is none, registers the
+     * folder's version itself, which fails as a downgrade when a 2.x row exists. Repair first.
+     * @copydoc Plugin::getCurrentVersion()
+     */
+    public function getCurrentVersion()
+    {
+        $this->restoreVersionRecord();
+        return parent::getCurrentVersion();
     }
 
     /** @copydoc Plugin::getName() */

@@ -18,7 +18,7 @@ import('lib.pkp.classes.plugins.GenericPlugin');
 class ScheduledPublishPlugin extends GenericPlugin
 {
     /** Must match version.xml; used to refresh the task runner's cached task list once per version. */
-    const VERSION = '1.2.0.4';
+    const VERSION = '1.2.0.5';
 
     /** Tolerance window: hours after the scheduled time within which a late run still publishes. */
     const TOLERANCE_DEFAULT = 24;

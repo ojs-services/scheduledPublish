@@ -2,7 +2,7 @@
 
 Requires OJS 3.3.0.x; PHP 7.4–8.2. OJS 3.4 and 3.5 have their own package; a package does not work on the other line.
 
-## 1.2.0.4 — 2026-11-28
+## 1.2.0.5 — 2026-11-28
 
 Closing round; no new features.
 
