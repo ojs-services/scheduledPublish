@@ -6,8 +6,8 @@
  * @class ScheduledPublishPlugin
  * @brief Publishes issues and articles automatically when their scheduled date and time arrive.
  *
- * Site-wide plugin for OJS 3.4 and 3.5. It adds a date and time to the issue form of an
- * unpublished issue, a "Scheduled" column to the Future Issues grid, keeps an article with a
+ * Site-wide plugin for OJS 3.4 and 3.5. It adds a date (calendar) and a time (list) to the
+ * issue form of an unpublished issue, next to volume, number and year, a "Scheduled" column to the Future Issues grid, keeps an article with a
  * future date scheduled until that date, and runs two scheduled tasks through OJS's own task
  * runner (acron on 3.4, the built-in scheduler on 3.5): one publishes due issues exactly as
  * the "Publish Issue" action does, the other publishes articles whose date has arrived, in
@@ -34,6 +34,7 @@ use Carbon\Carbon;
 use PKP\config\Config;
 use PKP\core\Core;
 use PKP\core\JSONMessage;
+use PKP\core\PKPString;
 use PKP\db\DAORegistry;
 use PKP\facades\Locale;
 use PKP\linkAction\LinkAction;
@@ -48,7 +49,7 @@ use PKP\security\Validation;
 class ScheduledPublishPlugin extends GenericPlugin implements HasTaskScheduler
 {
     /** Must match version.xml; used to refresh the 3.4 task runner's cached task list once per version. */
-    public const VERSION = '2.0.0.3';
+    public const VERSION = '2.1.0.0';
 
     /** Tolerance window: hours after the scheduled time within which a late run still publishes. */
     public const TOLERANCE_DEFAULT = 24;
@@ -73,6 +74,9 @@ class ScheduledPublishPlugin extends GenericPlugin implements HasTaskScheduler
 
     /** This product's locale keys start with this. */
     public const LOCALE_PREFIX = 'plugins.generic.scheduledPublish.';
+
+    /** The time list of the issue form offers a time every this many minutes. */
+    public const TIME_STEP_MINUTES = 30;
 
     /** The English fallback hook is added once per request. */
     private static bool $englishFallbackRegistered = false;
@@ -471,13 +475,22 @@ class ScheduledPublishPlugin extends GenericPlugin implements HasTaskScheduler
         }
 
         $vars = $this->getIssueFormVars($issue, $context);
-        // After a failed validation the form is redrawn with what the user typed.
-        foreach (['scheduledPublishDate', 'scheduledPublishTime'] as $field) {
-            $typed = $smarty->getTemplateVars($field);
-            if (is_string($typed) && $typed !== '') {
-                $vars[$field] = $typed;
-            }
+        // After a failed validation the form is redrawn with what the user chose, also when
+        // that was nothing (the fields were cleared). The date field is always sent, so a
+        // string here means the form was submitted. Anything that is not a date or a time
+        // is shown as empty; the server refused it already.
+        $typedDate = $smarty->getTemplateVars('scheduledPublishDate');
+        if (is_string($typedDate) && !$vars['scheduledPublishLocked']) {
+            $typedTime = $smarty->getTemplateVars('scheduledPublishTime');
+            $vars['scheduledPublishDate'] = preg_match('/^\d{4}-\d{2}-\d{2}$/', trim($typedDate)) ? trim($typedDate) : '';
+            $vars['scheduledPublishTime'] = is_string($typedTime) && preg_match('/^\d{2}:\d{2}$/', trim($typedTime)) ? trim($typedTime) : '';
         }
+        // The core template shows no error list; say here why the schedule was refused.
+        $errors = $smarty->getTemplateVars('errors');
+        $vars['scheduledPublishError'] = is_array($errors) && isset($errors['scheduledPublishDate']) ? (string) $errors['scheduledPublishDate'] : '';
+        $vars['scheduledPublishTimes'] = $this->getTimeOptions($vars['scheduledPublishTime']);
+        $vars['scheduledPublishDateFormat'] = $this->getCalendarDateFormat($smarty->getTemplateVars('dateFormatShort'));
+        $vars['scheduledPublishAssets'] = $this->getTemplateResource('issueFormAssets.tpl');
         $smarty->assign($vars);
         $output .= $smarty->fetch($this->getTemplateResource('issueFormFields.tpl'));
         return Hook::CONTINUE;
@@ -503,11 +516,21 @@ class ScheduledPublishPlugin extends GenericPlugin implements HasTaskScheduler
             $currentIssueLabel = $current->getIssueIdentification();
         }
 
+        $storedDate = $timestamp && $state !== ScheduledPublishSchedule::STATE_EXPIRED ? date('Y-m-d', $timestamp) : '';
+        $storedTime = $timestamp && $state !== ScheduledPublishSchedule::STATE_EXPIRED ? date('H:i', $timestamp) : '';
+
         return [
             'scheduledPublishState' => $state ?: '',
             'scheduledPublishAtFormatted' => $at ? $this->formatDateTime($at, $context) : '',
-            'scheduledPublishDate' => $timestamp && $state !== ScheduledPublishSchedule::STATE_EXPIRED ? date('Y-m-d', $timestamp) : '',
-            'scheduledPublishTime' => $timestamp && $state !== ScheduledPublishSchedule::STATE_EXPIRED ? date('H:i', $timestamp) : '',
+            'scheduledPublishDate' => $storedDate,
+            'scheduledPublishTime' => $storedTime,
+            // The stored schedule, which the form never makes unselectable, and OJS's own
+            // clock: "today" and "now" in the form follow OJS's time zone, not the browser's.
+            'scheduledPublishOrigDate' => $storedDate,
+            'scheduledPublishOrigTime' => $storedTime,
+            'scheduledPublishNow' => date('Y-m-d\TH:i:s'),
+            'scheduledPublishLocked' => $state === ScheduledPublishSchedule::STATE_PROCESSING,
+            'scheduledPublishLocale' => Locale::getLocale(),
             'scheduledPublishByName' => $byName,
             'scheduledPublishTimeZone' => $this->getTimeZoneLabel(),
             'scheduledPublishToleranceHours' => $this->getToleranceHours(),
@@ -517,6 +540,40 @@ class ScheduledPublishPlugin extends GenericPlugin implements HasTaskScheduler
             'scheduledPublishRunnerWarning' => $this->isTaskRunnerStale(),
             'scheduledPublishTimeZoneUnset' => !$this->isTimeZoneConfigured(),
         ];
+    }
+
+    /**
+     * The journal's short date format in the notation of the jQuery UI calendar. A format the
+     * core cannot convert, or one without a day, month or year, gives the ISO form.
+     */
+    public function getCalendarDateFormat(mixed $phpFormat): string
+    {
+        $format = '';
+        if (is_string($phpFormat) && $phpFormat !== '' && method_exists(PKPString::class, 'dateformatPHP2JQueryDatepicker')) {
+            $format = (string) PKPString::dateformatPHP2JQueryDatepicker($phpFormat);
+        }
+        $letters = preg_replace("/'[^']*'/", '', $format);
+        $complete = strpos($letters, 'd') !== false && stripos($letters, 'm') !== false && strpos($letters, 'y') !== false;
+        return $complete ? $format : 'yy-mm-dd';
+    }
+
+    /**
+     * The times of the form's list: every half hour, plus the given time when it is not one
+     * of them (a schedule stored as 14:10 stays 14:10).
+     *
+     * @return string[]
+     */
+    public function getTimeOptions(string $selected = ''): array
+    {
+        $times = [];
+        for ($minutes = 0; $minutes < 24 * 60; $minutes += self::TIME_STEP_MINUTES) {
+            $times[] = sprintf('%02d:%02d', intdiv($minutes, 60), $minutes % 60);
+        }
+        if (preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $selected) && !in_array($selected, $times, true)) {
+            $times[] = $selected;
+            sort($times);
+        }
+        return $times;
     }
 
     /** Read the scheduling fields with the issue form. */
