@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: scheduledPublish 1.2.0.5\n"
+"Project-Id-Version: scheduledPublish 1.3.0.0\n"
 "Report-Msgid-Bugs-To: info@ojs-services.com\n"
 "Last-Translator: OJS Services <info@ojs-services.com>\n"
 "Language-Team: \n"
@@ -49,16 +49,25 @@ msgid "plugins.generic.scheduledPublish.form.expired"
 msgstr "This issue was scheduled for {$at} but was NOT published: the task could not run within the tolerance window (no visitors, server down or plugin disabled). Enter a new date and time, or publish the issue by hand."
 
 msgid "plugins.generic.scheduledPublish.form.date"
-msgstr "Publication date"
+msgstr "Date"
 
 msgid "plugins.generic.scheduledPublish.form.time"
 msgstr "Time"
 
-msgid "plugins.generic.scheduledPublish.form.description"
-msgstr "Time zone: {$timezone} (the installation's OJS setting). When the time comes the issue is published with its articles, exactly as with \"Publish Issue\", and becomes the current issue; its publication date will be the scheduled time."
+msgid "plugins.generic.scheduledPublish.form.summary"
+msgstr "When the time comes the issue is published on its own and becomes the current issue. Time zone: {$timezone}."
+
+msgid "plugins.generic.scheduledPublish.form.details"
+msgstr "Details"
+
+msgid "plugins.generic.scheduledPublish.form.howPublished"
+msgstr "The issue is published with its articles, exactly as with \"Publish Issue\"; its publication date will be the scheduled time."
 
 msgid "plugins.generic.scheduledPublish.form.emptyToCancel"
-msgstr "Leave the date empty and save to cancel the schedule. Publishing the issue by hand also cancels it."
+msgstr "To cancel the schedule, press \"Clear\" and save the form. Publishing the issue by hand also cancels it."
+
+msgid "plugins.generic.scheduledPublish.form.clear"
+msgstr "Clear"
 
 msgid "plugins.generic.scheduledPublish.form.delayNote"
 msgstr "The issue is published on the first visit to the site after the scheduled time, usually within a minute. If no visit comes within {$hours} hours, the issue is not published and a warning is shown here."
@@ -82,7 +91,7 @@ msgid "plugins.generic.scheduledPublish.form.notificationNote"
 msgstr "Reader notification: OJS's own rule applies, as when \"Publish Issue\" is confirmed with its default settings."
 
 msgid "plugins.generic.scheduledPublish.form.invalid"
-msgstr "Scheduled publication: enter a valid date (YYYY-MM-DD) and time (HH:MM)."
+msgstr "Scheduled publication: choose a date from the calendar and a time from the list."
 
 msgid "plugins.generic.scheduledPublish.form.past"
 msgstr "Scheduled publication: the date and time must be in the future."

@@ -2,6 +2,23 @@
 
 Requires OJS 3.3.0.x; PHP 7.4–8.2. OJS 3.4 and 3.5 have their own package; a package does not work on the other line.
 
+## 1.3.0.0 — 2026-12-27
+
+The scheduling fields of the issue form: a new place, a calendar and a time list. How a schedule is stored, the tasks, the publishing itself, the grid column and the settings page are unchanged; schedules already saved are kept.
+
+- **Place.** The fields sit in the *Identification* part of the form, to the right of volume, number and year (under that row on a narrow window), not at the end of the form. They have the height and alignment of the neighbouring fields. Where that row is not found, the fields stay at the end of the form and work the same.
+- **Date.** OJS's own calendar (jQuery UI) opens on the field. Days before today cannot be chosen. The field shows the journal's date format (a format without a day, month or year is shown as `YYYY-MM-DD`); the value sent is `YYYY-MM-DD`.
+- **Time.** A list with a time every half hour. Choosing a date sets 09:00, for today the next half hour; times that have passed today cannot be chosen, and after 23:30 the earliest day is tomorrow. A schedule saved with another time (14:10) keeps it: the time is in the list and saving the form does not change the schedule.
+- **Clear** empties both fields; saving then cancels the schedule.
+- **OJS's clock.** "Today" and "now" in the form follow the time zone of the OJS installation, not the browser's.
+- **Shorter text.** One sentence is always visible; the informative lines (cancelling, first visit and tolerance window, current issue, reader notification, Issue Contributor Notify) open with *Details*. The warnings stay outside: tasks not running, not published, being published and locked, articles with a later date, time zone not set, and the line saying for when the issue is scheduled.
+- **Refusals are shown.** When the server refuses a schedule (not valid, not in the future, locked), the form now says why next to the fields; the core form has no error list of its own.
+- **After a failed validation** of any field the form comes back with the date and time that were chosen, also when they had been cleared.
+- **While a task publishes the issue** the calendar and the list are disabled; the stored date and time are still sent, so saving the form changes nothing.
+- The calendar shows month and day names in the interface language where the browser knows it (English otherwise), stays inside a narrow window, and Escape closes the calendar without closing the form.
+- Texts: new and changed lines in English, Turkish and Spanish; the line asking for a date as `YYYY-MM-DD` now asks to choose from the calendar and the list.
+- Documentation: the issue form, upgrading.
+
 ## 1.2.0.5 — 2026-11-28
 
 Closing round; no new features.

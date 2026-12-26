@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: scheduledPublish 1.2.0.5\n"
+"Project-Id-Version: scheduledPublish 1.3.0.0\n"
 "Report-Msgid-Bugs-To: info@ojs-services.com\n"
 "Last-Translator: OJS Services <info@ojs-services.com>\n"
 "Language-Team: \n"
@@ -49,16 +49,25 @@ msgid "plugins.generic.scheduledPublish.form.expired"
 msgstr "Bu sayı {$at} için planlanmıştı ama YAYINLANMADI: görev tolerans penceresi içinde çalışamadı (ziyaret gelmedi, sunucu kapalıydı ya da eklenti kapalıydı). Yeni bir tarih ve saat girin ya da sayıyı elle yayınlayın."
 
 msgid "plugins.generic.scheduledPublish.form.date"
-msgstr "Yayın tarihi"
+msgstr "Tarih"
 
 msgid "plugins.generic.scheduledPublish.form.time"
 msgstr "Saat"
 
-msgid "plugins.generic.scheduledPublish.form.description"
-msgstr "Saat dilimi: {$timezone} (kurulumun OJS ayarı). Zamanı gelince sayı, \"Sayıyı Yayınla\" ile aynı biçimde makaleleriyle birlikte yayınlanır ve güncel sayı olur; yayın tarihi olarak planlanan an yazılır."
+msgid "plugins.generic.scheduledPublish.form.summary"
+msgstr "Zamanı gelince sayı kendiliğinden yayınlanır ve güncel sayı olur. Saat dilimi: {$timezone}."
+
+msgid "plugins.generic.scheduledPublish.form.details"
+msgstr "Ayrıntılar"
+
+msgid "plugins.generic.scheduledPublish.form.howPublished"
+msgstr "Sayı, \"Sayıyı Yayınla\" ile aynı biçimde makaleleriyle birlikte yayınlanır; yayın tarihi olarak planlanan an yazılır."
 
 msgid "plugins.generic.scheduledPublish.form.emptyToCancel"
-msgstr "Planı iptal etmek için tarihi boş bırakıp kaydedin. Sayıyı elle yayınlamak da planı iptal eder."
+msgstr "Planı iptal etmek için \"Temizle\"ye basıp formu kaydedin. Sayıyı elle yayınlamak da planı iptal eder."
+
+msgid "plugins.generic.scheduledPublish.form.clear"
+msgstr "Temizle"
 
 msgid "plugins.generic.scheduledPublish.form.delayNote"
 msgstr "Sayı, planlanan saatten sonra siteye gelen ilk ziyarette, genellikle bir dakika içinde yayınlanır. {$hours} saat içinde ziyaret gelmezse sayı yayınlanmaz ve burada uyarı görürsünüz."
@@ -82,7 +91,7 @@ msgid "plugins.generic.scheduledPublish.form.notificationNote"
 msgstr "Okur bildirimi: OJS'in kendi kuralı geçerlidir; \"Sayıyı Yayınla\" penceresi varsayılan ayarlarıyla onaylanmış gibi işler."
 
 msgid "plugins.generic.scheduledPublish.form.invalid"
-msgstr "Planlı yayın: geçerli bir tarih (YYYY-AA-GG) ve saat (SS:DD) girin."
+msgstr "Planlı yayın: takvimden bir tarih, listeden bir saat seçin."
 
 msgid "plugins.generic.scheduledPublish.form.past"
 msgstr "Planlı yayın: tarih ve saat gelecekte olmalı."

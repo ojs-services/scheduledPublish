@@ -8,7 +8,7 @@ Planlı Yayın, sayıları ve makaleleri planlanan tarih ve saat gelince kendili
 
 ## Ne yapar
 
-**Sayılar.** Yayınlanmamış sayının formuna (*Sayılar → Gelecek Sayılar → Düzenle*) tarih ve saat alanlı bir *Planlı yayın* bölümü eklenir. Zamanı gelince sayı, bir editör *Sayıyı Yayınla*'ya basıp pencereyi varsayılan ayarlarıyla onaylamış gibi yayınlanır:
+**Sayılar.** Yayınlanmamış sayının formunda (*Sayılar → Gelecek Sayılar → Düzenle*) cilt, sayı ve yıl alanlarının yanında *Planlı yayın* alanı görünür: tarih takvimden, saat listeden seçilir. Zamanı gelince sayı, bir editör *Sayıyı Yayınla*'ya basıp pencereyi varsayılan ayarlarıyla onaylamış gibi yayınlanır:
 
 - herkese açık tanımlayıcılar (DOI, URN) pencerenin atayacağı gibi atanır;
 - gecikmeli açık erişim ilkesi varsa açık erişim tarihi yazılır;
@@ -23,12 +23,23 @@ Sayının yayın tarihi, görevin çalıştığı an değil, **planlanan an** ol
 
 **Liste.** Gelecek Sayılar listesine *Planlandı* sütunu gelir: planlanan saat, görev çalışırken *Yayınlanıyor…*, tolerans penceresi geçmişse *Yayınlanmadı!*.
 
+## Sayı formunda planlama
+
+- **Yer:** formun *Tanımlama* bölümünde, cilt, sayı ve yıl alanlarının sağında; dar pencerede o satırın hemen altında.
+- **Tarih:** alana tıklayın ve OJS'in takviminden gün seçin. Bugünden önceki günler seçilemez. Alan tarihi derginin tarih biçimiyle gösterir.
+- **Saat:** yarım saatte bir saat içeren liste. Tarih seçilince 09:00 gelir; bugün için sıradaki yarım saat gelir ve geçmiş saatler seçilemez. Başka bir saatle kaydedilmiş plan (örneğin 14:10) o saatte kalır: saat listede yer alır, formu kaydetmek planı değiştirmez.
+- **Temizle:** iki alanı boşaltır; form kaydedilince plan iptal olur.
+- "Bugün" ve "şimdi" tarayıcının değil, OJS kurulumunun saat dilimine göredir. Form saat dilimini yazar.
+- Tek kısa cümle her zaman görünür; gerisi (iptal, ilk ziyaret ve tolerans penceresi, güncel sayı, okur bildirimi) *Ayrıntılar* ile açılır. Uyarılar hep görünür: görevler çalışmıyor, sayı yayınlanmadı, sayı yayınlanıyor, ileri tarihli makaleler, saat dilimi ayarlı değil.
+- Sunucu her kaydı yeniden denetler: geçerli olmayan ya da gelecekte olmayan tarih ve saat kabul edilmez, form nedenini yazar.
+- Takvim ay ve gün adlarını, tarayıcı o dili biliyorsa arayüz dilinde, bilmiyorsa İngilizce gösterir.
+
 ## Saat nasıl işlenir
 
 - Tarih ve saat **OJS kurulumunun saat diliminde** girilir ve saklanır (`config.inc.php` içindeki `time_zone`, yoksa PHP'nin dilimi). Form hangisi olduğunu yazar.
 - Görevler **OJS'in kendi görev çalıştırıcısıyla** (acron eklentisi), sayfa isteklerinin sonunda, en sık dakikada bir koşar. Planlanan sayı, saatinden sonraki ilk ziyarette, genellikle bir dakika içinde yayınlanır. Cron gerekmez, önerilmez de.
 - **Tolerans penceresi** (site ayarı, varsayılan 24 saat): görev geç çalışırsa (ziyaret yok, sunucu kapalı, eklenti kapalı) sayı pencere içinde yine yayınlanır; yayın tarihi planlanan an olur. Daha geç kalınırsa sayı **yayınlanmaz**; form ve liste uyarı gösterir, sayı yeniden planlanabilir ya da elle yayınlanabilir.
-- **İptal:** sayı formunda tarihi boşaltıp kaydedin. Sayıyı elle yayınlamak da planı iptal eder.
+- **İptal:** sayı formunda *Temizle*'ye basıp kaydedin. Sayıyı elle yayınlamak da planı iptal eder.
 - **Tek yayın:** sayı üzerindeki kilit, çakışan iki koşunun sayıyı iki kez yayınlamasını engeller. Yarıda kalan koşu 30 dakika sonra yeniden denenir.
 - **Çalıştırıcı denetimi:** eklentinin görevleri bir saattir çalışmamışsa ya da acron eklentisi kapalıysa sayı formu ve ayar sayfası uyarır. Kurulumdan hemen sonra, ilk koşuya kadar uyarı görünebilir.
 - **Sayı yayınlanırken** (birkaç saniye, listede *Yayınlanıyor…*) planı kilitlidir: sayı formu kaydedilebilir, ama tarih ve saat değiştirilemez.
@@ -46,7 +57,7 @@ Sayının yayın tarihi, görevin çalıştığı an değil, **planlanan an** ol
 
 Site yöneticisi olarak girin, *Web Sitesi → Eklentiler → Yeni eklenti yükle* ile `.tar.gz` paketini yükleyin ve genel eklentiler listesinde **Planlı Yayın**'ı etkinleştirin. Eklenti site genelindedir: bir kez açılır, bütün dergilerde geçerlidir. Tek ayarı (tolerans penceresi) eklentinin *Ayarlar* bağlantısındadır.
 
-1.1.0.0'dan yükseltme: genel eklentiler listesinde eklentinin *Yükselt* eylemini açıp yeni paketi yükleyin (*Yeni eklenti yükle* var olan eklentiyi geri çevirir). Var olan davranış (tarihi gelen makalelerin yayınlanması) sürer; yeni görevler yükseltmeden sonraki ilk sayfa isteğinde görev listesine girer.
+Önceki bir sürümden yükseltme: genel eklentiler listesinde eklentinin *Yükselt* eylemini açıp yeni paketi yükleyin (*Yeni eklenti yükle* var olan eklentiyi geri çevirir). Kayıtlı planlar korunur. 1.1.0.0'dan gelindiğinde var olan davranış (tarihi gelen makalelerin yayınlanması) sürer; yeni görevler yükseltmeden sonraki ilk sayfa isteğinde görev listesine girer.
 
 **Eklentiyi kapatmadan ya da kaldırmadan önce,** ileri tarihle *Planlandı* durumunda kalan makaleleri ve planı olan sayıları gözden geçirin: eklenti yokken OJS 3.3 ikisini de yayınlamaz (böyle bir görevi yoktur). Elle yayınlayın ya da tarihleri geçene kadar eklentiyi açık bırakın. Plan, eklenti kapalıyken korunur; eklenti yeniden açılınca tolerans penceresi içindeyse çalışır.
 

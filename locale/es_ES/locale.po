@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: scheduledPublish 1.2.0.5\n"
+"Project-Id-Version: scheduledPublish 1.3.0.0\n"
 "Report-Msgid-Bugs-To: info@ojs-services.com\n"
 "Last-Translator: OJS Services <info@ojs-services.com>\n"
 "Language-Team: \n"
@@ -49,16 +49,25 @@ msgid "plugins.generic.scheduledPublish.form.expired"
 msgstr "Este número estaba programado para {$at} pero NO se publicó: la tarea no pudo ejecutarse dentro de la ventana de tolerancia (sin visitas, servidor apagado o módulo desactivado). Introduzca una nueva fecha y hora, o publique el número a mano."
 
 msgid "plugins.generic.scheduledPublish.form.date"
-msgstr "Fecha de publicación"
+msgstr "Fecha"
 
 msgid "plugins.generic.scheduledPublish.form.time"
 msgstr "Hora"
 
-msgid "plugins.generic.scheduledPublish.form.description"
-msgstr "Zona horaria: {$timezone} (ajuste de OJS de la instalación). Cuando llegue el momento, el número se publicará con sus artículos, exactamente como con \"Publicar número\", y pasará a ser el número actual; su fecha de publicación será la hora programada."
+msgid "plugins.generic.scheduledPublish.form.summary"
+msgstr "Cuando llegue el momento, el número se publica automáticamente y pasa a ser el número actual. Zona horaria: {$timezone}."
+
+msgid "plugins.generic.scheduledPublish.form.details"
+msgstr "Detalles"
+
+msgid "plugins.generic.scheduledPublish.form.howPublished"
+msgstr "El número se publica con sus artículos, exactamente como con \"Publicar número\"; su fecha de publicación será la hora programada."
 
 msgid "plugins.generic.scheduledPublish.form.emptyToCancel"
-msgstr "Deje la fecha vacía y guarde para cancelar la programación. Publicar el número a mano también la cancela."
+msgstr "Para cancelar la programación, pulse \"Borrar\" y guarde el formulario. Publicar el número a mano también la cancela."
+
+msgid "plugins.generic.scheduledPublish.form.clear"
+msgstr "Borrar"
 
 msgid "plugins.generic.scheduledPublish.form.delayNote"
 msgstr "El número se publica en la primera visita al sitio posterior a la hora programada, normalmente en menos de un minuto. Si no hay ninguna visita en {$hours} horas, el número no se publica y aquí aparece un aviso."
@@ -82,7 +91,7 @@ msgid "plugins.generic.scheduledPublish.form.notificationNote"
 msgstr "Aviso a los lectores: se aplica la propia regla de OJS, como si \"Publicar número\" se confirmara con sus ajustes predeterminados."
 
 msgid "plugins.generic.scheduledPublish.form.invalid"
-msgstr "Publicación programada: introduzca una fecha (AAAA-MM-DD) y una hora (HH:MM) válidas."
+msgstr "Publicación programada: elija una fecha en el calendario y una hora en la lista."
 
 msgid "plugins.generic.scheduledPublish.form.past"
 msgstr "Publicación programada: la fecha y la hora deben estar en el futuro."
